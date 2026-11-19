@@ -1,64 +1,97 @@
 # Servlet/JSP Playground
 
-A small Java web application for learning the fundamentals of Jakarta Servlets, HTML forms, JSP redirects, Maven, and WAR deployment to Apache Tomcat.
+A Jakarta Servlet and JSP learning project for building form-driven web applications with Java, Maven, Apache Tomcat, HTML, and MySQL.
 
-The application displays a customer form, accepts a first name, last name, and gender, and sends the submitted data to a Jakarta Servlet. The servlet validates the request and renders either an error page or a personalized welcome page.
+The project currently contains two exercises:
 
-> **Project name note:** The artifact is currently named `servelet-jsp-playground` (with “servelet” instead of “servlet”). The spelling is preserved in the Maven artifact ID, WAR name, and default URL.
+1. **Customer/shop form** — a simple servlet that validates a name and gender.
+2. **NJIT registration system** — a database-backed interface for searching courses by semester or checking whether a course is available for registration.
+
+> **Project name:** The repository is spelled `servelet-jsp-playground` and `servelet-jsp-request-handling` in several places. “Servlet” is spelled correctly in the code and documentation when referring to the Java API.
+
+---
+
+## Table of Contents
+
+- [Features](#features)
+- [Technology Stack](#technology-stack)
+- [Project Structure](#project-structure)
+- [How the Application Works](#how-the-application-works)
+- [Prerequisites](#prerequisites)
+- [Database Setup](#database-setup)
+- [Build the Project](#build-the-project)
+- [Deploy with Apache Tomcat](#deploy-with-apache-tomcat)
+- [Application URLs](#application-urls)
+- [Customer/Shop Exercise](#customershop-exercise)
+- [NJIT Registration Exercise](#njit-registration-exercise)
+- [Request Examples](#request-examples)
+- [Servlet Request Flow](#servlet-request-flow)
+- [Validation and Responses](#validation-and-responses)
+- [Troubleshooting](#troubleshooting)
+- [Development Notes and Security](#development-notes-and-security)
+- [Suggested Improvements](#suggested-improvements)
+- [License](#license)
+
+---
 
 ## Features
 
-- Jakarta Servlet-based request handling
-- HTML form submission using `POST`
-- Servlet URL mapping with `@WebServlet`
-- Server-side validation of required fields
-- Separate success and validation-error responses
-- JSP entry point that redirects to the HTML form
+### General
+
+- Jakarta Servlet annotations
+- HTML forms submitted through HTTP `POST`
+- JSP entry-point redirection
 - Maven WAR packaging
-- Compatible with Jakarta-based Tomcat installations
+- Servlet-to-browser HTML responses
+- Server-side validation
+- Apache Tomcat deployment
+- Direct JDBC access to MySQL
+- Parameterized SQL queries with `PreparedStatement`
+- Case-insensitive course ID and semester matching
+
+### NJIT registration module
+
+- Two user modes selected in the browser:
+  - **Course Search**
+  - **Course Registration**
+- JavaScript switches between the two forms without a page reload
+- Search for courses by semester
+- Register/verify a course using a course ID and semester
+- Display available courses in an HTML table
+- Display success, validation, and database error messages
+- Link back to `registration.html`
+
+---
 
 ## Technology Stack
 
-| Technology | Version/configuration |
+| Technology | Configuration |
 |---|---|
-| Java | A JDK supported by your installed Maven and Tomcat |
-| Maven | 3.x recommended |
-| Jakarta Servlet API | 6.0.0 |
-| Servlet container | Apache Tomcat 10.1+ or 11 |
+| Language | Java |
+| Web API | Jakarta Servlet |
+| Servlet API version | 6.0.0 |
+| Build tool | Apache Maven |
 | Packaging | WAR |
-| Test dependency | JUnit 3.8.1, currently included for future tests |
+| Servlet container | Apache Tomcat 10.1+ or Tomcat 11 |
+| Database | MySQL |
+| JDBC driver | `com.mysql:mysql-connector-j:8.3.0` |
+| Front end | HTML, CSS, JavaScript |
+| JSP | `index.jsp` redirect |
+| Test dependency | JUnit 3.8.1 |
 
-The project uses the Jakarta namespace:
+The servlet imports use the Jakarta namespace:
 
 ```java
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 ```
 
-It should not be deployed to a `javax.servlet`-based container such as Tomcat 9 without changing the dependency and imports. Tomcat 10 and later use `jakarta.servlet`.
+Do not run this project on Tomcat 9 or an older `javax.servlet` container unless the source and Maven dependency are migrated back to the Java EE namespace.
 
-## Application Flow
-
-```text
-Browser
-  |
-  | GET /servelet-jsp-playground/
-  v
-index.jsp
-  |
-  | Redirect to Main.html
-  v
-Main.html
-  |
-  | POST firstName, lastName, gender
-  v
-Main servlet
-  |
-  +-- Missing input? Render validation errors
-  |
-  +-- Valid input? Render personalized welcome page
-```
+---
 
 ## Project Structure
 
@@ -66,128 +99,285 @@ Main servlet
 servelet-jsp-playground/
 ├── pom.xml
 ├── README.md
-└── src/
-    └── main/
-        ├── java/
-        │   └── com/
-        │       └── joao/
-        │           └── Main.java
-        └── webapp/
-            ├── index.jsp
-            ├── Main.html
-            └── WEB-INF/
-                └── web.xml
+├── src/
+│   └── main/
+│       ├── java/
+│       │   └── com/
+│       │       └── joao/
+│       │           ├── Main.java
+│       │           └── RegistrationServlet.java
+│       └── webapp/
+│           ├── index.jsp
+│           ├── Main.html
+│           ├── registration.html
+│           └── WEB-INF/
+│               └── web.xml
+└── target/
+    └── servelet-jsp-playground.war
 ```
 
-### Important files
+### Important source files
 
-- `pom.xml` — Maven project metadata, dependencies, and WAR configuration.
-- `Main.java` — Jakarta Servlet mapped to `/Main`.
-- `Main.html` — Customer form and browser-side entry page.
-- `index.jsp` — Redirects the application root to `Main.html`.
-- `WEB-INF/web.xml` — Deployment descriptor. Servlet mapping is provided by the `@WebServlet` annotation.
+| File | Responsibility |
+|---|---|
+| `pom.xml` | Maven coordinates, Jakarta Servlet dependency, MySQL dependency, and WAR configuration |
+| `Main.java` | Simple customer/shop form servlet mapped to `/Main` |
+| `Main.html` | Customer name and gender form |
+| `RegistrationServlet.java` | MySQL search and registration logic mapped to `/RegistrationServlet` |
+| `registration.html` | NJIT search/register forms and JavaScript mode switching |
+| `index.jsp` | Redirects the root URL to `Main.html` |
+| `WEB-INF/web.xml` | Basic web application deployment descriptor |
+
+---
+
+## How the Application Works
+
+### Customer exercise
+
+```text
+Main.html
+   │
+   │ POST: firstName, lastName, gender
+   ▼
+Main servlet (/Main)
+   │
+   ├── Missing or blank values → HTML validation error
+   └── Valid values → personalized welcome response
+```
+
+### NJIT registration exercise
+
+```text
+registration.html
+   │
+   ├── Search mode
+   │   └── POST actionType=search, semester
+   │
+   └── Registration mode
+       └── POST actionType=register, courseID, semester
+              │
+              ▼
+      RegistrationServlet (/RegistrationServlet)
+              │
+              ├── Input validation
+              ├── JDBC connection
+              └── PreparedStatement query
+                     │
+                     ├── Search → course table
+                     └── Register check → success or “course not offered”
+```
+
+---
 
 ## Prerequisites
 
-Install the following before running the project:
+Install and configure:
 
-1. A JDK, not only a JRE.
-2. Apache Maven.
+1. A supported Java JDK.
+2. Apache Maven 3.x.
 3. Apache Tomcat 10.1+ or Tomcat 11.
+4. MySQL Server or MySQL-compatible server.
+5. A MySQL database named `NJIT`.
 
-Check the installed tools:
+Verify Java and Maven:
 
 ```bash
 java -version
+javac -version
 mvn -version
 ```
 
-The `jakarta.servlet-api` dependency has `provided` scope because Tomcat supplies the Servlet API at runtime. Maven uses it to compile the application, but it is not bundled into the WAR.
+The Jakarta Servlet API uses `provided` scope:
+
+```xml
+<dependency>
+  <groupId>jakarta.servlet</groupId>
+  <artifactId>jakarta.servlet-api</artifactId>
+  <version>6.0.0</version>
+  <scope>provided</scope>
+</dependency>
+```
+
+Tomcat supplies that API at runtime, so it does not need to be copied into the WAR.
+
+---
+
+## Database Setup
+
+`RegistrationServlet` currently uses this connection configuration:
+
+```java
+private static final String DB_URL =
+    "jdbc:mysql://localhost:3306/NJIT"
+    + "?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
+
+private static final String DB_USER = "root";
+private static final String DB_PASSWORD = "";
+```
+
+### Create the database
+
+```sql
+CREATE DATABASE IF NOT EXISTS NJIT;
+USE NJIT;
+```
+
+### Create the `Courses` table
+
+The servlet expects the following table and columns:
+
+```sql
+CREATE TABLE Courses (
+    CourseID VARCHAR(20) NOT NULL,
+    Semester VARCHAR(20) NOT NULL,
+    CourseName VARCHAR(150) NOT NULL,
+    PRIMARY KEY (CourseID, Semester)
+);
+```
+
+### Insert sample courses
+
+```sql
+INSERT INTO Courses (CourseID, Semester, CourseName) VALUES
+    ('CS670', 'Fall2025', 'Computer Science Project'),
+    ('CS656', 'Fall2025', 'Internet and Higher Layer Protocols'),
+    ('CS643', 'Fall2025', 'Cloud Computing'),
+    ('CS490', 'Spring2026', 'Guided Design in Software Engineering'),
+    ('CS643', 'Spring2026', 'Cloud Computing');
+```
+
+Verify the data:
+
+```sql
+SELECT CourseID, Semester, CourseName
+FROM Courses
+ORDER BY Semester, CourseID;
+```
+
+### Confirm MySQL is running
+
+On macOS with Homebrew, a typical command may look like:
+
+```bash
+mysql.server start
+mysql -u root
+```
+
+The exact startup command depends on the MySQL installation method.
+
+---
 
 ## Build the Project
 
-From the project directory:
+Run the following in the project root:
 
 ```bash
 mvn clean package
 ```
 
-The generated WAR is:
-
-```text
-target/servelet-jsp-playground.war
-```
-
-For a faster build without tests:
+For a faster build without test execution:
 
 ```bash
 mvn clean package -DskipTests
 ```
 
-Validate only the Maven project model:
+Validate the Maven model:
 
 ```bash
 mvn validate
 ```
 
-## Run with Tomcat
+Compile only:
 
-### Option 1: Deploy the WAR manually
+```bash
+mvn compile
+```
 
-1. Build the project:
+The WAR is created at:
+
+```text
+target/servelet-jsp-playground.war
+```
+
+The MySQL Connector/J dependency is packaged into the WAR because it is not provided by Tomcat:
+
+```xml
+<dependency>
+  <groupId>com.mysql</groupId>
+  <artifactId>mysql-connector-j</artifactId>
+  <version>8.3.0</version>
+</dependency>
+```
+
+---
+
+## Deploy with Apache Tomcat
+
+### Option A: Manual WAR deployment
+
+1. Build the application:
 
    ```bash
    mvn clean package
    ```
 
-2. Copy `target/servelet-jsp-playground.war` into Tomcat's `webapps` directory.
+2. Copy the WAR to Tomcat:
+
+   ```bash
+   cp target/servelet-jsp-playground.war /path/to/tomcat/webapps/
+   ```
+
 3. Start Tomcat.
-4. Open the application:
+4. Open:
 
    ```text
    http://localhost:8080/servelet-jsp-playground/
    ```
 
-Tomcat derives the context path from the WAR filename. Because the WAR is named `servelet-jsp-playground.war`, the context path is `/servelet-jsp-playground`.
+Tomcat derives the default context path from the WAR filename.
 
-### Option 2: Run from IntelliJ IDEA
+### Option B: IntelliJ IDEA and Smart Tomcat
 
-1. Add or select a local Tomcat server.
-2. Use Tomcat 10.1+ or Tomcat 11.
-3. Add the project as a deployable WAR artifact.
-4. Set the application context to:
+1. Open the project in IntelliJ IDEA.
+2. Open **Maven** in the right tool window.
+3. Run **Reload All Maven Projects** after dependency changes.
+4. Configure Tomcat 10.1+ or 11.
+5. Configure the deployment artifact or exploded web application.
+6. Set or confirm the application context:
 
    ```text
    /servelet-jsp-playground
    ```
 
-5. Start the server.
-6. Open the URL shown in the server configuration.
+7. Start the server.
+8. Redeploy after editing Java or Maven dependencies.
 
-After changing `pom.xml`, use **Reload All Maven Projects** in IntelliJ. After changing Java or web resources, redeploy or rebuild the artifact if the server is not running in exploded/development mode.
+---
 
-## URLs and Endpoints
+## Application URLs
 
-| URL | Method | Purpose |
-|---|---:|---|
-| `/servelet-jsp-playground/` | GET | JSP entry point; redirects to `Main.html` |
-| `/servelet-jsp-playground/index.jsp` | GET | Same JSP redirect explicitly |
-| `/servelet-jsp-playground/Main.html` | GET | Displays the customer form |
-| `/servelet-jsp-playground/Main` | GET | Delegates to the servlet's POST behavior |
-| `/servelet-jsp-playground/Main` | POST | Validates form data and renders a response |
+For the default local configuration:
 
-The servlet mapping is declared in `Main.java`:
+| URL | Method | Description |
+|---|---|---|
+| `/servelet-jsp-playground/` | GET | JSP root that redirects to `Main.html` |
+| `/servelet-jsp-playground/index.jsp` | GET | Explicit JSP entry point |
+| `/servelet-jsp-playground/Main.html` | GET | Customer/shop form |
+| `/servelet-jsp-playground/Main` | POST/GET | Customer/shop servlet |
+| `/servelet-jsp-playground/registration.html` | GET | NJIT registration interface |
+| `/servelet-jsp-playground/RegistrationServlet` | POST/GET | NJIT course search and registration logic |
 
-```java
-@WebServlet("/Main")
-public class Main extends HttpServlet {
-    // ...
-}
+Example base URL:
+
+```text
+http://localhost:8080/servelet-jsp-playground
 ```
 
-URL paths are case-sensitive on many systems and should be entered exactly as shown. `/main` and `/hello-servlet` are different paths from `/Main`.
+> Servlet and URL paths are case-sensitive on many systems. `/Main` and `/main` are not equivalent.
 
-## Using the Form
+---
+
+## Customer/Shop Exercise
 
 Open:
 
@@ -195,30 +385,174 @@ Open:
 http://localhost:8080/servelet-jsp-playground/Main.html
 ```
 
-Enter:
+### Form fields
 
-- **First Name**
-- **Last Name**
-- **Gender**: `Male`, `Female`, or `Other`
+| Field | HTML name | Example |
+|---|---|---|
+| First name | `firstName` | `Joao` |
+| Last name | `lastName` | `Christiansen` |
+| Gender | `gender` | `Male`, `Female`, or `Other` |
 
-Click **Submit**. The form sends:
+The form submits:
 
-```http
-POST /servelet-jsp-playground/Main
-Content-Type: application/x-www-form-urlencoded
+```html
+<form action="Main" method="POST">
 ```
+
+### Example
+
+```text
+firstName=Joao
+lastName=Christiansen
+gender=Male
+```
+
+The response begins:
+
+```text
+Welcome to my shop
+Thank you Mr. Joao Christiansen.
+```
+
+`Main` trims names, then applies:
+
+- `Mr.` for `Male`
+- `Ms.` for `Female`
+- No title for `Other`
+
+---
+
+## NJIT Registration Exercise
+
+Open:
+
+```text
+http://localhost:8080/servelet-jsp-playground/registration.html
+```
+
+The page has a radio-button mode selector:
+
+```text
+Course Search
+Course Registration
+```
+
+JavaScript displays only the selected form:
+
+```javascript
+function toggleForm(mode) {
+  document.getElementById('search-section').style.display =
+      (mode === 'search') ? 'block' : 'none';
+
+  document.getElementById('register-section').style.display =
+      (mode === 'register') ? 'block' : 'none';
+}
+```
+
+### Course Search
+
+Search form parameters:
+
+| Field | HTML name | Values |
+|---|---|---|
+| Action | `actionType` | `search` |
+| Semester | `semester` | `Fall2025`, `Spring2026` |
 
 Example request body:
 
 ```text
-firstName=Joao&lastName=Christiansen&gender=Other
+actionType=search&semester=Fall2025
 ```
 
-The servlet trims the name fields before displaying them. It checks that all three values are present and non-blank.
+The servlet runs:
+
+```sql
+SELECT CourseID, Semester, CourseName
+FROM Courses
+WHERE Semester = ?
+```
+
+The result is rendered as:
+
+| Course ID | Semester | Course Name |
+|---|---|---|
+| CS670 | Fall2025 | Computer Science Project |
+| CS656 | Fall2025 | Internet and Higher Layer Protocols |
+
+### Course Registration
+
+Registration form parameters:
+
+| Field | HTML name | Example |
+|---|---|---|
+| Action | `actionType` | `register` |
+| Course ID | `courseID` | `CS670` |
+| Semester | `semester` | `Fall2025` |
+
+Example request body:
+
+```text
+actionType=register&courseID=CS670&semester=Fall2025
+```
+
+The servlet runs a case-insensitive lookup:
+
+```sql
+SELECT CourseName, Semester
+FROM Courses
+WHERE UPPER(CourseID) = UPPER(?)
+  AND UPPER(Semester) = UPPER(?)
+```
+
+Possible success response:
+
+```text
+You are registered in Computer Science Project for Fall2025.
+```
+
+If no matching course exists:
+
+```text
+The course is not offered.
+```
+
+---
 
 ## Request Examples
 
-### Valid form submission with cURL
+### Search a semester
+
+```bash
+curl -i \
+  -X POST \
+  -d "actionType=search" \
+  -d "semester=Fall2025" \
+  http://localhost:8080/servelet-jsp-playground/RegistrationServlet
+```
+
+### Attempt to register for a course
+
+```bash
+curl -i \
+  -X POST \
+  -d "actionType=register" \
+  -d "courseID=CS670" \
+  -d "semester=Fall2025" \
+  http://localhost:8080/servelet-jsp-playground/RegistrationServlet
+```
+
+### Test missing registration fields
+
+```bash
+curl -i \
+  -X POST \
+  -d "actionType=register" \
+  -d "courseID=" \
+  -d "semester=" \
+  http://localhost:8080/servelet-jsp-playground/RegistrationServlet
+```
+
+### Submit the customer form
 
 ```bash
 curl -i \
@@ -229,130 +563,281 @@ curl -i \
   http://localhost:8080/servelet-jsp-playground/Main
 ```
 
-### Request the form
+### Fetch the HTML forms
 
 ```bash
 curl -i http://localhost:8080/servelet-jsp-playground/Main.html
+curl -i http://localhost:8080/servelet-jsp-playground/registration.html
 ```
 
-### Request the application root
+---
 
-```bash
-curl -i http://localhost:8080/servelet-jsp-playground/
+## Servlet Request Flow
+
+Both servlet classes extend `HttpServlet`.
+
+### `Main`
+
+```java
+@WebServlet("/Main")
+public class Main extends HttpServlet {
+    @Override
+    protected void doGet(HttpServletRequest request,
+                         HttpServletResponse response)
+            throws ServletException, IOException {
+        doPost(request, response);
+    }
+
+    @Override
+    protected void doPost(HttpServletRequest request,
+                          HttpServletResponse response)
+            throws ServletException, IOException {
+        // Read parameters, validate, and generate HTML
+    }
+}
 ```
 
-The root request should return a redirect to `Main.html`.
+### `RegistrationServlet`
 
-## Validation Behavior
+```java
+@WebServlet("/RegistrationServlet")
+public class RegistrationServlet extends HttpServlet {
 
-The servlet performs server-side validation even though the form is submitted from a browser.
+    @Override
+    protected void doGet(HttpServletRequest request,
+                         HttpServletResponse response)
+            throws ServletException, IOException {
+        doPost(request, response);
+    }
 
-| Input condition | Result |
+    @Override
+    protected void doPost(HttpServletRequest request,
+                          HttpServletResponse response)
+            throws ServletException, IOException {
+        String actionType = request.getParameter("actionType");
+
+        if ("search".equalsIgnoreCase(actionType)) {
+            handleCourseSearch(request, out);
+        } else if ("register".equalsIgnoreCase(actionType)) {
+            handleCourseRegistration(request, out);
+        }
+    }
+}
+```
+
+Both methods:
+
+1. Set the response content type.
+2. Acquire a `PrintWriter`.
+3. Read parameters with `request.getParameter(...)`.
+4. Validate or process the data.
+5. Generate HTML.
+6. Close or let the container manage the writer lifecycle.
+
+---
+
+## Validation and Responses
+
+### Customer form
+
+| Condition | Result |
 |---|---|
-| First name, last name, and gender supplied | Personalized welcome response |
 | First name missing | “Please enter your First Name.” |
 | Last name missing | “Please enter your Last Name.” |
 | Both names missing | “Please enter both your First Name and Last Name.” |
 | Gender missing | “Please select a Gender.” |
+| All fields present | Personalized welcome message |
 
-The error response includes a **Back to Form** link pointing to `Main.html`.
+### Course search
 
-For `Male`, the response uses the title `Mr.`. For `Female`, it uses `Ms.`. Other values receive no title.
+| Condition | Result |
+|---|---|
+| Placeholder semester selected | Select-valid-semester error |
+| Semester missing or blank | Select-valid-semester error |
+| No matching courses | “No courses found for semester …” |
+| Matching courses | HTML results table |
+| Database failure | “Database error occurred: …” |
 
-## How `Main.java` Works
+### Course registration
 
-The servlet has two request handlers:
+| Condition | Result |
+|---|---|
+| Course ID missing | “Please enter CourseID.” |
+| Semester missing | “Please enter Semester.” |
+| Both missing | “Please enter both CourseID and Semester.” |
+| Matching database row | Success message |
+| No matching row | “The course is not offered.” |
+| Database failure | “Database error occurred: …” |
 
-```java
-@Override
-protected void doGet(HttpServletRequest request, HttpServletResponse response)
-        throws ServletException, IOException {
-    doPost(request, response);
-}
+---
+
+## Troubleshooting
+
+### 404 for `/RegistrationServlet`
+
+Verify:
+
+1. Tomcat is running.
+2. The WAR deployed successfully.
+3. The context path is `/servelet-jsp-playground`.
+4. The URL is `/RegistrationServlet` with the correct capitalization.
+5. The latest WAR or deployed artifact is running.
+
+### 404 for `/registration.html`
+
+Confirm that `registration.html` exists in:
+
+```text
+src/main/webapp/registration.html
 ```
 
-Both `GET /Main` and `POST /Main` currently use the same response logic. The main processing method:
+Then rebuild and redeploy.
 
-1. Sets the response content type to UTF-8 HTML.
-2. Reads `firstName`, `lastName`, and `gender`.
-3. Checks for null or blank values.
-4. Renders validation errors when required values are missing.
-5. Builds a personalized welcome message when the input is valid.
+### `No suitable driver` or MySQL driver errors
 
-## Common Problems
-
-### `Dependency 'jakarta.servlet:jakarta.servlet-api:6.0.0' not found`
-
-Confirm that the dependency is inside the `<dependencies>` element and that Maven is not in offline mode. Then reload Maven projects or run:
+Confirm that `mysql-connector-j:8.3.0` is present in `pom.xml`, reload Maven, and rebuild:
 
 ```bash
 mvn -U clean package
 ```
 
-### 404 for `/Main`
+The servlet loads the driver in `init()`:
 
-Check all of the following:
-
-- Tomcat is running.
-- The application was deployed successfully.
-- The context path is exactly `/servelet-jsp-playground`.
-- The endpoint is `/Main` with a capital `M`.
-- The deployed WAR is the latest build.
-- Tomcat is version 10.1+ or 11.
-
-The URL should be:
-
-```text
-http://localhost:8080/servelet-jsp-playground/Main
+```java
+Class.forName("com.mysql.cj.jdbc.Driver");
 ```
 
-### `javax.servlet` or `ClassNotFoundException` errors
+### `Communications link failure`
 
-This project uses Jakarta imports and requires a Jakarta-compatible Tomcat:
+Check:
+
+- MySQL is running.
+- Port `3306` is available.
+- The database is named `NJIT`.
+- The host is `localhost`.
+- The root account is permitted to connect.
+- Credentials in `RegistrationServlet` match the local MySQL installation.
+
+### Database access denied
+
+The project currently uses a blank password for the `root` account. MySQL installations often require a password or non-root account.
+
+Move credentials into environment variables or a configuration file before using the application outside an educational local environment.
+
+### `javax.servlet` or package errors
+
+The project uses Jakarta Servlet 6:
 
 - Use Tomcat 10.1+ or 11.
-- Keep `jakarta.servlet:jakarta.servlet-api` in `pom.xml`.
-- Do not mix `javax.servlet.*` imports with Jakarta dependencies.
+- Keep `jakarta.servlet.*` imports.
+- Keep `jakarta.servlet-api:6.0.0` in Maven.
+- Do not add `javax.servlet.*` imports.
 
-### The browser opens the wrong context path
+### Maven dependency not found
 
-The context path normally comes from the deployed WAR filename. If the WAR is renamed, the URL changes too. In IntelliJ, check the Tomcat deployment configuration and set the application context explicitly.
+Check that the dependency is inside `<dependencies>`, not after `</project>`:
 
-### Changes are not visible
+```bash
+mvn -U clean package
+```
 
-Rebuild and redeploy:
+In IntelliJ, run **Reload All Maven Projects**.
+
+### Changes do not appear in the browser
 
 ```bash
 mvn clean package
 ```
 
-Then restart Tomcat or redeploy the artifact. Also check Tomcat logs for deployment errors.
+Redeploy the new WAR or restart Tomcat. Confirm Tomcat logs do not contain a failed deployment.
 
-## Development Notes and Limitations
+### Browser shows an old JSP or HTML page
 
-This is an instructional application, not a production-ready customer registration system.
+Hard-refresh the browser or append a cache-busting query string. Also verify which context path Tomcat is actually deploying.
 
-- The servlet writes HTML directly with `PrintWriter`; a templating layer would be easier to maintain for a larger application.
-- Input is validated for presence, but there is no persistence, authentication, authorization, CSRF protection, or database integration.
-- User-provided values are inserted into the generated HTML without HTML escaping. Do not expose this implementation to untrusted users without adding output encoding.
-- `doGet()` delegates to `doPost()`. In a production application, GET and POST should normally have distinct semantics.
-- The current form offers only three gender values and the server accepts any non-blank value.
-- The legacy `web.xml` descriptor contains a Servlet 2.3 doctype, while servlet discovery is handled by the annotation. It is retained as part of the Maven webapp structure.
-- The class and project names contain the original spelling `Servelet`/`servelet`; renaming them would require updating URLs, artifact names, or deployment configuration.
+---
 
-## Suggested Next Improvements
+## Development Notes and Security
 
-Possible learning exercises and production-oriented improvements include:
+This repository is primarily an educational servlet/JDBC playground. It is not production-ready.
 
-1. Replace direct HTML generation with JSP or a templating engine.
-2. Add HTML escaping for all user-controlled output.
-3. Separate validation into a reusable service or validator class.
-4. Add automated servlet tests using a mock servlet framework.
-5. Add a Maven compiler configuration with an explicit Java release.
-6. Add a standard logging framework instead of relying only on container logs.
-7. Add persistence only after defining a data model and validation rules.
-8. Rename the project from `servelet` to `servlet` in a dedicated change if backward compatibility is not required.
+### Credential handling
+
+- Database credentials are currently Java constants.
+- The password is empty.
+- Credentials should not be committed to public GitHub repositories.
+- Prefer environment variables or a servlet/container connection pool for real applications.
+
+Example environment-variable approach:
+
+```java
+String dbUrl = System.getenv("DB_URL");
+String dbUser = System.getenv("DB_USER");
+String dbPassword = System.getenv("DB_PASSWORD");
+```
+
+### SQL safety
+
+Search and registration queries use `PreparedStatement` with `?` placeholders. Avoid concatenating user input directly into SQL strings.
+
+For example, the registration query is parameterized:
+
+```java
+ps.setString(1, courseID.trim());
+ps.setString(2, semester.trim());
+```
+
+### HTML escaping
+
+The servlet prints database values and request values directly into HTML. A production application must HTML-escape untrusted values to prevent stored or reflected cross-site scripting.
+
+Database values should be escaped before output; if course names or user input contain HTML characters, they must not be inserted as raw markup.
+
+### Database errors
+
+The servlet currently exposes `SQLException.getMessage()` to the browser. That is useful during local development but may disclose sensitive database or server information in production.
+
+### Registration behavior
+
+The current “registration” action does not insert a student-registration record or update a course roster. It verifies that a matching course exists and reports a success message. Persistent enrollment would require an additional registration table, transaction logic, duplicate prevention, and authentication.
+
+### Servlet lifecycle
+
+`init()` loads the MySQL JDBC driver explicitly. Modern JDBC implementations commonly auto-register drivers, but this explicit example makes the class-loading step visible for learning.
+
+### HTTP semantics
+
+`doGet()` currently delegates to `doPost()` in both servlets. This makes direct GET testing possible but is not ideal REST or HTTP design. In a larger application, GET should retrieve or render data while POST should perform mutations.
+
+### Legacy page
+
+The `index.jsp` file redirects to `Main.html`, while the newer NJIT page is `registration.html`. Update `index.jsp` if `registration.html` should become the main entry point.
+
+### Legacy web descriptor
+
+`web.xml` contains an older public DTD. The current servlet mappings use `@WebServlet` annotations, so the descriptor is mostly a base web application deployment file and can be modernized later.
+
+---
+
+## Suggested Improvements
+
+1. Move database configuration to environment variables or Tomcat JNDI.
+2. Replace direct HTML generation with JSP or a template engine.
+3. HTML-escape all output from request parameters and database fields.
+4. Add a real student and enrollment table.
+5. Enforce primary and foreign keys for registrations.
+6. Prevent duplicate course registrations.
+7. Add authentication and authorization.
+8. Modernize `web.xml` to a Servlet 6 descriptor.
+9. Add a Maven compiler plugin with an explicit Java release.
+10. Add unit tests for validation and integration tests for MySQL.
+11. Add a database migration tool such as Flyway or Liquibase.
+12. Replace generic SQLException messages with safe, logged server-side errors.
+13. Make `index.jsp` redirect to `registration.html` as the project’s primary page.
+14. Rename `servelet` to `servlet` consistently, if backward compatibility is not required.
+
+---
 
 ## License
 
-No license is currently declared. Add a license before distributing the project outside its intended learning environment.
+No license is currently declared. Add a license before distributing or publishing the project for purposes outside this educational environment.
